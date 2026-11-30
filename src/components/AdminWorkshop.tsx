@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Download, Minus, Plus, Save, Package, Wallet, CalendarDays, RefreshCw, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Minus, Plus, Save, Package, Wallet, CalendarDays, RefreshCw, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -67,6 +67,15 @@ function Inventory({ parts, onSaved }: { parts: Part[]; onSaved: () => Promise<v
       await onSaved(); toast.success(delta > 0 ? "Dodano 1 sztukę" : "Zapisano zużycie 1 sztuki");
     } catch { toast.error("Nie udało się zmienić stanu. Odśwież magazyn i spróbuj ponownie."); } finally { setBusy(null); }
   };
+  const remove = async (part: Part) => {
+    if (busy || !window.confirm(`Usunąć „${part.name}” z magazynu? Tej operacji nie można cofnąć.`)) return;
+    setBusy(part.id);
+    try {
+      const { error } = await supabase.from("workshop_parts").delete().eq("id", part.id);
+      if (error) throw error;
+      await onSaved(); toast.success("Usunięto część z magazynu");
+    } catch { toast.error("Nie udało się usunąć części. Odśwież magazyn i spróbuj ponownie."); } finally { setBusy(null); }
+  };
   return <>
     <div className="workshop-summary">
       <div><span>Rodzaje części</span><strong>{parts.length}</strong></div>
@@ -81,7 +90,7 @@ function Inventory({ parts, onSaved }: { parts: Part[]; onSaved: () => Promise<v
     </form>
     <div className="workshop-list">{parts.length === 0 ? <p>Magazyn jest pusty.</p> : parts.map((part) => <div className="workshop-part" key={part.id}>
       <div><strong>{part.name}</strong><small>{formatMoney(part.unit_cost)} / szt.</small></div>
-      <div className="workshop-stock"><Button variant="outline" size="icon" aria-label={`Zużyj jedną: ${part.name}`} title="Zużyj 1 sztukę" disabled={!!busy || part.quantity === 0} onClick={() => void adjust(part, -1)}><Minus /></Button><output aria-label={`Stan: ${part.name}`}>{part.quantity}</output><Button variant="outline" size="icon" aria-label={`Dodaj jedną: ${part.name}`} title="Dodaj 1 sztukę" disabled={!!busy || part.quantity === 2147483647} onClick={() => void adjust(part, 1)}><Plus /></Button></div>
+      <div className="workshop-stock"><Button variant="outline" size="icon" aria-label={`Zużyj jedną: ${part.name}`} title="Zużyj 1 sztukę" disabled={!!busy || part.quantity === 0} onClick={() => void adjust(part, -1)}><Minus /></Button><output aria-label={`Stan: ${part.name}`}>{part.quantity}</output><Button variant="outline" size="icon" aria-label={`Dodaj jedną: ${part.name}`} title="Dodaj 1 sztukę" disabled={!!busy || part.quantity === 2147483647} onClick={() => void adjust(part, 1)}><Plus /></Button><Button variant="destructive" size="icon" aria-label={`Usuń część: ${part.name}`} title="Usuń część" disabled={!!busy} onClick={() => void remove(part)}><Trash2 /></Button></div>
     </div>)}</div>
   </>;
 }
