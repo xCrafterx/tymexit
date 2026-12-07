@@ -613,7 +613,7 @@ textarea.form-control { min-height: 140px; resize: vertical; }
 /* ==========================================================
    Panel Tabs — premium grouped navigation
    ========================================================== */
-.panel-tabs { position: relative; margin-bottom: 30px; }
+.panel-tabs { position: relative; z-index: 60; margin-bottom: 30px; }
 
 .panel-tabs__mobile-trigger {
   display: none;
