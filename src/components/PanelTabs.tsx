@@ -91,6 +91,10 @@ export function PanelTabs({ groups, active, onChange, ready = true }: Props) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClose = () => { if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; } };
+  const hoverOpen = (id: string) => { cancelClose(); setOpenGroup(id); };
+  const scheduleClose = () => { cancelClose(); closeTimer.current = setTimeout(() => setOpenGroup(null), 600); };
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -180,11 +184,13 @@ export function PanelTabs({ groups, active, onChange, ready = true }: Props) {
             <div
               key={group.id}
               className={`panel-tabs__group${isActiveGroup ? " is-active" : ""}${isOpen ? " is-open" : ""}`}
+              onMouseEnter={() => hoverOpen(group.id)}
+              onMouseLeave={scheduleClose}
             >
               <button
                 type="button"
                 className="panel-tabs__group-btn"
-                onClick={() => setOpenGroup(isOpen ? null : group.id)}
+                onClick={() => { cancelClose(); setOpenGroup(group.id); }}
                 aria-expanded={isOpen}
               >
                 <span className="panel-tabs__group-icon">{group.icon}</span>
