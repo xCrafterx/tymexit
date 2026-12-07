@@ -1054,3 +1054,4 @@ textarea.form-control { min-height: 140px; resize: vertical; }
   .panel-tabs__bar { gap: 4px; }
   .panel-tabs__group-btn { padding: 10px 12px; gap: 7px; }
 }
+.panel-tabs__menu::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
