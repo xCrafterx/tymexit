@@ -185,7 +185,6 @@ export function PanelTabs({ groups, active, onChange, ready = true }: Props) {
                 type="button"
                 className="panel-tabs__group-btn"
                 onClick={() => setOpenGroup(isOpen ? null : group.id)}
-                onMouseEnter={() => setOpenGroup(group.id)}
                 aria-expanded={isOpen}
               >
                 <span className="panel-tabs__group-icon">{group.icon}</span>
@@ -195,7 +194,7 @@ export function PanelTabs({ groups, active, onChange, ready = true }: Props) {
                 <svg className="panel-tabs__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
               </button>
 
-              <div className="panel-tabs__menu" onMouseLeave={() => setOpenGroup(null)}>
+              <div className="panel-tabs__menu">
                 <div className="panel-tabs__menu-inner">
                   {group.items.map((item) => {
                     const isActive = item.key === active;
