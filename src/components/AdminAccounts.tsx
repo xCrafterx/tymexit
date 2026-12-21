@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { listClientAccounts, deleteClientAccount, updateAccountDetails, type AdminAccount } from "@/lib/admin-accounts.functions";
+import { listClientAccounts, deleteClientAccount, updateAccountDetails, resetClientPassword, type AdminAccount } from "@/lib/admin-accounts.functions";
+import { Button } from "@/components/ui/button";
+import { KeyRound } from "lucide-react";
 
 function fmt(d: string | null) {
   if (!d) return "—";
@@ -12,6 +14,13 @@ export function AdminAccounts() {
   const load = useServerFn(listClientAccounts);
   const remove = useServerFn(deleteClientAccount);
   const updateDetails = useServerFn(updateAccountDetails);
+  const resetPassword = useServerFn(resetClientPassword);
+  const [resetting, setResetting] = useState<string | null>(null);
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -84,6 +93,33 @@ export function AdminAccounts() {
     }
   };
 
+  const closeReset = () => {
+    setResetting(null);
+    setTemporaryPassword("");
+    setPasswordConfirmation("");
+    setShowPassword(false);
+    setPasswordError("");
+  };
+
+  const handlePasswordReset = async (account: AdminAccount) => {
+    if (savingPassword) return;
+    if (temporaryPassword !== passwordConfirmation) {
+      setPasswordError("Hasła nie są identyczne");
+      return;
+    }
+    setSavingPassword(true);
+    setPasswordError("");
+    try {
+      await resetPassword({ data: { userId: account.id, password: temporaryPassword } });
+      closeReset();
+      toast.success("Hasło ustawione. Przekaż je klientowi prywatnie. Po zalogowaniu może je zmienić w zakładce Konto.");
+    } catch (error) {
+      setPasswordError(error instanceof Error ? error.message : "Nie udało się ustawić hasła");
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
   return (
     <div style={{ display: "grid", gap: 16, marginTop: 24 }}>
       <div className="glass" style={{ padding: 18, display: "grid", gap: 12 }}>
@@ -146,6 +182,16 @@ export function AdminAccounts() {
                     {editing === a.id ? "Anuluj" : "✎ Zmień dane"}
                   </button>
                   {a.role !== "admin" && (
+                  <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy === a.id || savingPassword}
+                    onClick={() => { closeReset(); setResetting(a.id); setEditing(null); }}
+                  >
+                    <KeyRound /> Zresetuj hasło
+                  </Button>
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -155,9 +201,27 @@ export function AdminAccounts() {
                   >
                     {busy === a.id ? "Usuwanie…" : "🗑️ Usuń konto"}
                   </button>
+                  </>
                   )}
                 </div>
               </div>
+
+              {resetting === a.id && (
+                <form className="grid gap-3 rounded-md border border-border p-4" aria-label="Reset hasła klienta" aria-busy={savingPassword}
+                  onSubmit={(event) => { event.preventDefault(); void handlePasswordReset(a); }}>
+                  <p className="text-dim">Ustaw nowe hasło i przekaż je klientowi prywatnie. Zastąpi ono dotychczasowe hasło. Klient może później zmienić je w zakładce Konto.</p>
+                  <label htmlFor={`temporary-password-${a.id}`}>Hasło tymczasowe</label>
+                  <input id={`temporary-password-${a.id}`} className="form-control" type={showPassword ? "text" : "password"} required minLength={8} maxLength={128} autoComplete="new-password" value={temporaryPassword} disabled={savingPassword} onChange={(event) => setTemporaryPassword(event.target.value)} />
+                  <label htmlFor={`confirm-password-${a.id}`}>Powtórz hasło tymczasowe</label>
+                  <input id={`confirm-password-${a.id}`} className="form-control" type={showPassword ? "text" : "password"} required minLength={8} maxLength={128} autoComplete="new-password" value={passwordConfirmation} disabled={savingPassword} onChange={(event) => setPasswordConfirmation(event.target.value)} />
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={showPassword} disabled={savingPassword} onChange={(event) => setShowPassword(event.target.checked)} />Pokaż wpisane hasło</label>
+                  {passwordError && <p role="alert" className="text-destructive">{passwordError}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={savingPassword}>{savingPassword ? "Zapisywanie…" : "Ustaw hasło tymczasowe"}</Button>
+                    <Button type="button" variant="outline" disabled={savingPassword} onClick={closeReset}>Anuluj reset</Button>
+                  </div>
+                </form>
+              )}
 
               {editing === a.id && (
                 <form

@@ -10,6 +10,7 @@ export function AccountSettings() {
   const [email, setEmail] = useState(session?.user.email ?? "");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [loadingU, setLoadingU] = useState(false);
   const [loadingE, setLoadingE] = useState(false);
   const [loadingP, setLoadingP] = useState(false);
@@ -80,7 +81,7 @@ export function AccountSettings() {
     }
     setLoadingP(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await supabase.auth.updateUser({ password, current_password: currentPassword });
       if (error) {
         setPwMsg({ type: "err", text: error.message });
         toast.error(`Nie udało się zmienić hasła: ${error.message}`);
@@ -88,6 +89,7 @@ export function AccountSettings() {
       }
       setPassword("");
       setPassword2("");
+      setCurrentPassword("");
       setPwMsg({ type: "ok", text: "Hasło zostało zmienione. Pozostajesz zalogowany." });
       toast.success("Hasło zmienione");
     } catch (err) {
@@ -160,6 +162,10 @@ export function AccountSettings() {
         <form onSubmit={savePassword} style={{ marginTop: 18 }} aria-busy={loadingP}>
           <fieldset disabled={loadingP} style={{ border: 0, padding: 0, margin: 0 }}>
             <div className="form-group">
+              <label htmlFor="account-current-password">Obecne hasło (lub tymczasowe od administratora)</label>
+              <input id="account-current-password" type={showPw ? "text" : "password"} className="form-control" required autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+            </div>
+            <div className="form-group">
               <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>Nowe hasło</span>
                 <button
@@ -219,7 +225,7 @@ export function AccountSettings() {
             )}
             <button
               type="submit"
-              disabled={loadingP || password.length < 8 || password !== password2}
+              disabled={loadingP || !currentPassword || password.length < 8 || password !== password2}
               className="btn btn-primary"
               style={{ width: "100%", justifyContent: "center" }}
             >

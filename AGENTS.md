@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Client password resets use an authenticated server function with a verified administrator role before loading the privileged client; passwords are never persisted or returned by application code.

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAccountAdmin, temporaryPasswordSchema } from "./account-password";
 
 export type AdminAccount = {
   id: string;
@@ -144,6 +145,20 @@ export const updateAccountDetails = createServerFn({ method: "POST" })
       lastName: data.lastName,
       fullName: `${data.firstName} ${data.lastName}`,
     };
+  });
+
+export const resetClientPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => temporaryPasswordSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAccountAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: targetAdmin, error: roleError } = await supabaseAdmin.rpc("has_role", { _user_id: data.userId, _role: "admin" });
+    if (roleError) throw new Error("Nie udało się sprawdzić uprawnień konta");
+    if (targetAdmin) throw new Error("Hasło administratora zmień w zakładce Konto i profil");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
+    if (error) throw new Error("Nie udało się ustawić hasła. Sprawdź, czy konto istnieje i wybierz silne, nieużywane wcześniej hasło.");
+    return { ok: true };
   });
 
 export const deleteClientAccount = createServerFn({ method: "POST" })
