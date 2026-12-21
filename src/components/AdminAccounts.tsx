@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { listClientAccounts, deleteClientAccount, updateAccountDetails, resetClientPassword, type AdminAccount } from "@/lib/admin-accounts.functions";
 import { Button } from "@/components/ui/button";
 import { KeyRound } from "lucide-react";
+import { generateTemporaryPassword, temporaryPasswordSchema } from "@/lib/account-password";
 
 function fmt(d: string | null) {
   if (!d) return "—";
@@ -103,6 +104,11 @@ export function AdminAccounts() {
 
   const handlePasswordReset = async (account: AdminAccount) => {
     if (savingPassword) return;
+    const validation = temporaryPasswordSchema.safeParse({ userId: account.id, password: temporaryPassword });
+    if (!validation.success) {
+      setPasswordError(validation.error.issues[0]?.message ?? "Nieprawidłowe hasło");
+      return;
+    }
     if (temporaryPassword !== passwordConfirmation) {
       setPasswordError("Hasła nie są identyczne");
       return;
@@ -210,6 +216,13 @@ export function AdminAccounts() {
                 <form className="grid gap-3 rounded-md border border-border p-4" aria-label="Reset hasła klienta" aria-busy={savingPassword}
                   onSubmit={(event) => { event.preventDefault(); void handlePasswordReset(a); }}>
                   <p className="text-dim">Ustaw nowe hasło i przekaż je klientowi prywatnie. Zastąpi ono dotychczasowe hasło. Klient może później zmienić je w zakładce Konto.</p>
+                  <p className="text-dim">Minimum 8 znaków. Hasła łatwe do odgadnięcia lub znane z wycieków są odrzucane, nawet jeśli zawierają litery, cyfry i symbole.</p>
+                  <Button type="button" variant="outline" disabled={savingPassword} onClick={() => {
+                    const generated = generateTemporaryPassword();
+                    setTemporaryPassword(generated);
+                    setPasswordConfirmation(generated);
+                    setPasswordError("");
+                  }}>Wygeneruj silne hasło</Button>
                   <label htmlFor={`temporary-password-${a.id}`}>Hasło tymczasowe</label>
                   <input id={`temporary-password-${a.id}`} className="form-control" type={showPassword ? "text" : "password"} required minLength={8} maxLength={128} autoComplete="new-password" value={temporaryPassword} disabled={savingPassword} onChange={(event) => setTemporaryPassword(event.target.value)} />
                   <label htmlFor={`confirm-password-${a.id}`}>Powtórz hasło tymczasowe</label>
